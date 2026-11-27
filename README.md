@@ -12,66 +12,45 @@ against the authco signing keys.
 
 ## Quick start
 
-### With Docker Compose
+### Deploy (k3s)
 
-1. Create a `.env` file at the repository root (it is git-ignored):
+The kustomize base in `k8s/base` runs authco against the shared Postgres. It reads the
+ConfigMap `authco-config` and the Secret `authco-secrets`:
 
-   | Variable | What it is |
-   |----------|------------|
-   | `USER_DB` | PostgreSQL user (compose creates it) |
-   | `PASSWORD_DB` | PostgreSQL password |
-   | `MASTER_KEY` | AES-256 key that encrypts the signing keys at rest. Must be Base64 and decode to exactly 32 bytes |
-   | `GOOGLE_CLIENT_ID` | OAuth client ID from Google Cloud Console |
-   | `GOOGLE_CLIENT_SECRET` | OAuth client secret from Google Cloud Console |
+| Variable | What it is |
+|----------|------------|
+| `DB_URL`, `USER_DB`, `PASSWORD_DB` | PostgreSQL connection |
+| `MASTER_KEY` | AES-256 key that encrypts the signing keys at rest. Must be Base64 and decode to exactly 32 bytes (`openssl rand -base64 32`) |
+| `GOOGLE_CLIENT_ID` | OAuth client ID from Google Cloud Console |
+| `GOOGLE_CLIENT_SECRET` | OAuth client secret from Google Cloud Console |
 
-   Generate the master key with:
+In the Google OAuth client, add `<ISSUER>/login/oauth2/code/google` as an authorized redirect URI.
 
-   ```bash
-   openssl rand -base64 32
-   ```
+```bash
+kubectl apply -k k8s/base
+```
 
-   In the Google OAuth client, add this authorized redirect URI:
-   `http://localhost:8087/authco/login/oauth2/code/google`.
+The admin password is printed **once**, on the very first start:
 
-2. Build and start Postgres and authco:
+```bash
+kubectl logs deploy/authco | rg -A4 'admin API credentials'
+```
 
-   ```bash
-   docker compose up -d --build
-   ```
+Store it. It cannot be recovered. To reset it, delete the row in `admin_credentials` and restart.
 
-3. Check that it is ready (the first start can take up to a minute):
+Useful paths (under the public issuer):
 
-   ```bash
-   curl http://127.0.0.1:8087/authco/actuator/health/readiness
-   # {"status":"UP"}
-   ```
-
-4. Read the admin password. It is printed **once**, on the very first start:
-
-   ```bash
-   docker compose logs authco | rg -A4 'admin API credentials'
-   ```
-
-   Store it. It cannot be recovered. To reset it, delete the row in
-   `admin_credentials` and restart.
-
-Useful URLs after start:
-
-| What | URL |
+| What | Path |
 |------|-----|
-| OIDC discovery | `http://localhost:8087/authco/.well-known/openid-configuration` |
-| OAuth discovery (RFC 8414, used by MCP clients) | `http://localhost:8087/authco/.well-known/oauth-authorization-server` |
-| Login page | `http://localhost:8087/authco/login` |
-| Swagger UI (admin API) | `http://localhost:8087/authco/swagger-ui.html` |
+| OIDC discovery | `/authco/.well-known/openid-configuration` |
+| OAuth discovery (RFC 8414, used by MCP clients) | `/authco/.well-known/oauth-authorization-server` |
+| Login page | `/authco/login` |
+| Swagger UI (admin API) | `/authco/swagger-ui.html` |
 
-The compose file also seeds a public client `finco-site` for a local SPA on
-`http://localhost:4200` (see [Clients](#clients)). Set `AUTHCO_SPA_CLIENT_ID=` (empty)
-in `.env` to skip it.
-
-### Without Docker
+### Local development
 
 You need Java 25 and a PostgreSQL database named `authco` on `localhost:5432`.
-Export the same variables as above, then run:
+Export the variables above, then run:
 
 ```bash
 ./gradlew bootRun
@@ -237,10 +216,6 @@ Spring property names are in brackets. Environment variables override the defaul
 | `AUTHCO_SPA_CLIENT_POST_LOGOUT_REDIRECT_URIS` | empty | Post-logout redirect URIs of the seeded SPA |
 | `SERVER_SERVLET_SESSION_TIMEOUT` | `30m` (Spring Boot default) | Lifetime of the login session cookie |
 
-Docker Compose overrides some defaults: `DB_URL` points at the `postgres` service,
-`AUTHCO_RESOURCES` defaults to `http://localhost:8086/finco-api/v1`, and the SPA client
-defaults to `finco-site` with redirect `http://localhost:4200/auth/callback`.
-
 ## Endpoints
 
 All paths include the `/authco` context path.
@@ -274,7 +249,7 @@ No authco page can be framed (`X-Frame-Options: DENY`).
 | Issuer | Set `AUTHCO_ISSUER` to the public URL, e.g. `https://auth.example.com/authco` |
 | Several origins | List every public origin in `AUTHCO_ISSUER`, comma-separated, and add each SPA origin to `CORS_ALLOWED_ORIGINS` |
 | Probes | Liveness: `/authco/actuator/health/liveness`. Readiness: `/authco/actuator/health/readiness` (includes the database check). Port `8087` |
-| Port binding | Compose publishes authco only on `127.0.0.1:8087`, so nobody on the network can bypass the proxy |
+| Exposure | Keep the authco Service `ClusterIP` and expose it only through the ingress, so nobody can bypass the proxy |
 
 ### Migration notes
 
@@ -327,8 +302,6 @@ Add a new `V<n>__description.sql` file; never edit a migration that already ran.
   client can register up to N times the limit.
 - **`ClientAdminService.list()` has an N+1 query.** It loads every client with a
   separate query. Fine for a few clients, slow for many.
-- **Compose publishes Postgres on all interfaces** (`5432:5432`). Restrict it to
-  `127.0.0.1` on shared machines.
 - **No silent authentication.** The `prompt=none` iframe renewal was removed, and
   authco cannot be framed. SPAs must renew tokens with refresh tokens or a full-page
   redirect to `/oauth2/authorize`. The seeded SPA is a public client and gets no
