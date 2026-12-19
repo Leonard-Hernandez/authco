@@ -39,10 +39,12 @@ import org.springframework.security.oauth2.server.authorization.client.JdbcRegis
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.converter.OAuth2ClientRegistrationRegisteredClientConverter;
+import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -57,6 +59,7 @@ import authco.jwk.JwkKeyService;
 import authco.security.AnonymousClientRegistrationAuthenticationProvider;
 import authco.security.DynamicClientRegistrationPolicy;
 import authco.security.FederatedOidcUserService;
+import authco.security.IssuerBoundRequestCache;
 import authco.security.RegistrationRateLimitFilter;
 import authco.security.ResourceIndicators;
 import authco.security.TokenLifetimes;
@@ -73,7 +76,8 @@ public class AuthorizationServerConfig {
 	SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http,
 			CorsConfigurationSource corsConfigurationSource,
 			RegisteredClientRepository registeredClientRepository, PasswordEncoder passwordEncoder,
-			DynamicClientRegistrationPolicy registrationPolicy, ResourceIndicators resourceIndicators)
+			DynamicClientRegistrationPolicy registrationPolicy, ResourceIndicators resourceIndicators,
+			RequestCache requestCache)
 			throws Exception {
 
 		http.oauth2AuthorizationServer((authorizationServer) -> {
@@ -112,6 +116,8 @@ public class AuthorizationServerConfig {
 				.exceptionHandling((exceptions) -> exceptions.defaultAuthenticationEntryPointFor(
 						new LoginUrlAuthenticationEntryPoint("/login"),
 						new MediaTypeRequestMatcher(MediaType.TEXT_HTML)))
+				// Saves the authorization request on the way to /login (see requestCache()).
+				.requestCache(cache -> cache.requestCache(requestCache))
 				.cors(cors -> cors.configurationSource(
 						corsConfigurationSource));
 		return http.build();
@@ -145,7 +151,7 @@ public class AuthorizationServerConfig {
 
 	@Bean
 	@Order(2)
-	SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) {
+	SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http, RequestCache requestCache) {
 
 		// /error must stay open: a 401 from another chain (e.g. the admin Basic auth)
 		// is forwarded there, and requiring login on it turns the 401 into a redirect
@@ -156,11 +162,22 @@ public class AuthorizationServerConfig {
 		return http.authorizeHttpRequests((autorize) -> autorize
 				.requestMatchers("/error", "/actuator/health", "/actuator/health/**").permitAll()
 				.anyRequest().authenticated())
+				// The oauth2Login success handler reads the request saved by the chain above
+				// from here (shared object), so both chains must use the same cache.
+				.requestCache(cache -> cache.requestCache(requestCache))
 				.oauth2Login(
 						oauth -> oauth.loginPage("/login").permitAll()
 								.userInfoEndpoint(userinfo -> userinfo.oidcUserService(federatedOidcUserService)))
 				.build();
 
+	}
+
+	// Where to go back after login, shared by both chains. In the HTTP session (the
+	// default) it was lost whenever the session expired or the pod restarted before the
+	// user finished logging in, and the login then ended on "/".
+	@Bean
+	RequestCache requestCache(Issuers issuers, AuthorizationServerSettings authorizationServerSettings) {
+		return new IssuerBoundRequestCache(issuers, authorizationServerSettings.getAuthorizationEndpoint());
 	}
 
 	// Ahead of the security filter chains: a rejected registration costs nothing more.

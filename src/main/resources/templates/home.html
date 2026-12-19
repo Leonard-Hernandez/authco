@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es-CO" data-title-en="Signed in · authco" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sesión iniciada · authco')}"></head>
+<style>
+    /* Where a login lands when no app asked for it: nothing to decide, so the brand stays quiet. */
+    body { display: flex; flex-direction: column; }
+    #field { pointer-events: none; }
+    header, main, footer { position: relative; }
+
+    header { display: flex; justify-content: space-between; align-items: center; padding: 28px 64px; }
+    main { flex: 1; display: grid; grid-template-columns: minmax(0, 400px); justify-content: center; align-content: center; padding: 24px; }
+    .card { width: 100%; padding: 32px; gap: 6px; }
+    h1 { margin: 0; font: 300 32px/36px "Antonio", sans-serif; letter-spacing: .01em; }
+    .card p { margin: 0; color: var(--muted); }
+    footer.secured { padding: 24px 64px; }
+
+    @media (max-width: 640px) {
+        header { padding: 24px 20px; }
+        main { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 8px 20px 20px; }
+        .card { padding: 22px; }
+        footer.secured { padding: 8px 20px 32px; }
+    }
+</style>
+<body>
+
+    <canvas id="field" aria-hidden="true"></canvas>
+
+    <header>
+        <span th:replace="~{fragments/layout :: mark}"></span>
+        <div th:replace="~{fragments/layout :: lang}"></div>
+    </header>
+
+    <main>
+        <section class="card">
+            <h1 data-en="You're signed in">Ya iniciaste sesión</h1>
+            <p data-en="You can close this tab and go back to the app.">Puedes cerrar esta pestaña y volver a la app.</p>
+        </section>
+    </main>
+
+    <footer class="secured">
+        <svg th:replace="~{fragments/layout :: shield}"></svg>
+        <span data-en="Secured by">Protegido por</span> <span class="wm">auth<i>co</i></span>
+    </footer>
+
+    <script th:replace="~{fragments/layout :: field}"></script>
+
+</body>
+</html>
