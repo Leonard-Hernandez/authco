@@ -1,160 +1,219 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es-CO" xmlns:th="http://www.thymeleaf.org">
+<!-- Synapco design (synapco-design/final/authco-*.html). Styles and scripts are inlined on
+     purpose: the default filter chain requires authentication for every request, so a
+     /css/** or /js/** file would not load on the login page. -->
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">authco</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-    <!-- Inlined on purpose: the default filter chain requires authentication for every
-         request, so a /css/** file would not load on the login page. -->
+        href="https://fonts.googleapis.com/css2?family=Antonio:wght@200;300&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+    <script>
+        // Spanish (Colombia) by default, English on request. The language comes from ?lang=,
+        // then the visitor's last choice. Static text carries its English in data-en (text)
+        // and data-en-label (aria-label). Switching reloads the page without adding to its URL,
+        // so an /oauth2/authorize request is never rewritten.
+        (() => {
+            let lang = 'es';
+            try {
+                lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('synapco-lang') || 'es';
+            } catch (e) { /* storage blocked */ }
+            if (lang !== 'en') lang = 'es';
+            document.documentElement.lang = lang === 'en' ? 'en' : 'es-CO';
+            const setLang = (next) => {
+                try { localStorage.setItem('synapco-lang', next); } catch (e) { /* storage blocked */ }
+                const url = new URL(location.href);
+                if (url.searchParams.has('lang')) {
+                    url.searchParams.set('lang', next);
+                    location.replace(url);
+                } else {
+                    location.reload();
+                }
+            };
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('[data-set-lang]').forEach((b) => {
+                    b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
+                    b.addEventListener('click', () => { if (b.dataset.setLang !== lang) setLang(b.dataset.setLang); });
+                });
+                if (lang !== 'en') return;
+                document.querySelectorAll('[data-en]').forEach((n) => { n.textContent = n.dataset.en; });
+                document.querySelectorAll('[data-en-label]').forEach((n) => { n.setAttribute('aria-label', n.dataset.enLabel); });
+                const title = document.documentElement.dataset.titleEn;
+                if (title) document.title = title;
+            });
+        })();
+    </script>
     <style>
         :root {
-            --ink: #17171B;
-            --ink-2: #3A3A42;
-            --muted: #5E5E66;
-            --line: #E2E0DA;
-            --line-soft: #EDEBE6;
-            --chip: #EDEBE6;
-            --ground: #F4F3EF;
-            --surface: #FFFFFF;
-            --accent: #3346D3;
-            --danger: #B42318;
-            --danger-ground: #FDF1EF;
+            --ground: #0b0d1c;
+            --surface: #15172b;
+            --raised: #262940;
+            --rule: #262940;
+            --control: #3f4366;
+            --text: #ffffff;
+            --muted: #bbbdca;
+            --faint: #9597a5;
+            --pulse: #b9bdff;
+            --field-ink: #9ba0ff;
+            --danger: #f28a9b;
+            --danger-ground: #2c1a20;
+            color-scheme: dark;
         }
 
         * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        html { scrollbar-color: var(--raised) transparent; }
 
         body {
-            margin: 0;
             min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            font-family: 'Geist', system-ui, sans-serif;
-            color: var(--ink);
             background: var(--ground);
+            color: var(--text);
+            font: 400 15px/24px "Schibsted Grotesk", system-ui, sans-serif;
             -webkit-font-smoothing: antialiased;
         }
 
-        a {
-            color: var(--ink);
-            text-decoration: underline;
-            text-decoration-color: #B9B7B0;
-            text-underline-offset: 3px;
-        }
+        ::selection { background: var(--pulse); color: #000000; }
+        :focus-visible { outline: 2px solid var(--pulse); outline-offset: 2px; }
 
-        a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+        #field { position: fixed; inset: 0; width: 100%; height: 100%; }
 
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 28px 40px;
-        }
+        .mark { font: 300 26px/1 "Antonio", sans-serif; letter-spacing: .02em; }
+        .mark i, .wm i { font-style: normal; color: var(--pulse); }
+        .wm { font: 300 16px/1 "Antonio", sans-serif; letter-spacing: .02em; color: var(--text); }
 
-        .brand { display: flex; align-items: center; gap: 10px; }
-        .brand-name { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
-
-        .main {
-            flex-grow: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-        }
-
-        .footer {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 24px 40px;
-            font-size: 13px;
+        .lang { display: flex; gap: 4px; }
+        .lang button {
+            height: 32px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
             color: var(--muted);
+            font: 500 13px "Schibsted Grotesk", sans-serif;
+            cursor: pointer;
         }
+        .lang button:hover { color: var(--text); }
+        .lang button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
 
-        .mono { font-family: 'Geist Mono', monospace; }
-
-        .app-mark {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: var(--ink);
-            color: #FFFFFF;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 600;
-            font-size: 16px;
-            flex-shrink: 0;
-        }
+        .card { background: var(--surface); border-radius: 20px; display: grid; }
 
         .avatar {
-            border-radius: 999px;
-            background: var(--chip);
-            color: var(--ink-2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            border-radius: 50%;
+            background: var(--raised);
+            color: var(--text);
+            display: grid;
+            place-items: center;
             font-weight: 600;
-            flex-shrink: 0;
+            flex: none;
         }
 
         .btn {
             height: 48px;
-            border-radius: 12px;
-            font: inherit;
-            font-size: 15px;
-            font-weight: 500;
-            cursor: pointer;
             width: 100%;
+            border: 0;
+            border-radius: 999px;
+            font: 500 15px "Schibsted Grotesk", sans-serif;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color .15s ease, transform .12s ease;
         }
-
-        .btn-primary { border: 0; background: var(--ink); color: #FFFFFF; }
-        .btn-primary:hover { background: #2A2A30; }
-        .btn-secondary { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-        .btn-secondary:hover { border-color: #B9B7B0; }
-
-        .btn:focus-visible,
-        .provider:focus-visible,
-        a:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
+        .btn:active { transform: translateY(1px); }
+        .btn svg { width: 18px; height: 18px; flex: none; }
+        .btn-primary { background: #ffffff; color: #000000; }
+        .btn-primary:hover { background: #e6e6e6; }
+        .btn-secondary { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--control); }
+        .btn-secondary:hover { background: var(--raised); }
 
         .alert {
             margin: 0;
             padding: 12px 14px;
-            border-radius: 12px;
+            border-radius: 14px;
             background: var(--danger-ground);
             color: var(--danger);
             font-size: 14px;
-            line-height: 1.5;
+            line-height: 21px;
         }
 
-        @media (max-width: 640px) {
-            .topbar { padding: 44px 24px 0; }
-            .brand-name { font-size: 16px; }
-            .main { align-items: stretch; padding: 24px; }
-            .footer { padding: 16px 24px 36px; font-size: 12px; }
-        }
+        .secured { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--faint); }
+        .secured svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+        @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
     </style>
 </head>
 <body>
 
-    <div th:fragment="brand" class="brand">
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-            <rect width="24" height="24" rx="7" fill="#3346D3"></rect>
-            <circle cx="12" cy="10" r="3.2" fill="#FFFFFF"></circle>
-            <rect x="10.6" y="12" width="2.8" height="6" rx="1.4" fill="#FFFFFF"></rect>
-        </svg>
-        <span class="brand-name">authco</span>
+    <span th:fragment="mark" class="mark">Synap<i>co</i></span>
+
+    <div th:fragment="lang" class="lang" role="group" aria-label="Idioma" data-en-label="Language">
+        <button type="button" data-set-lang="es">ES</button>
+        <button type="button" data-set-lang="en">EN</button>
     </div>
 
-    <svg th:fragment="shield" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="1.8" aria-hidden="true">
+    <svg th:fragment="shield" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"></path>
     </svg>
+
+    <!-- Synapco signal field: a faint dot lattice that brightens and leans toward the pointer;
+         a tap sends one ring outward. With data-voice (the sign-in) it is brighter, shimmers and
+         sends a ring on its own every few seconds. Under prefers-reduced-motion it stays still. -->
+    <script th:fragment="field">
+        (() => {
+            const c = document.getElementById('field');
+            if (!c) return;
+            const x = c.getContext('2d');
+            const voice = c.hasAttribute('data-voice');
+            const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const ink = getComputedStyle(document.documentElement).getPropertyValue('--field-ink').trim() || '#fff';
+            const G = 24;
+            const P = voice
+                ? { reach: 260, base: 0.1, near: 0.42, grow: 1, lean: 0.08, cap: 0.7, speed: 400, band: 28, ring: 0.45, ringGrow: 1.2, life: 1900 }
+                : { reach: 220, base: 0.06, near: 0.26, grow: 0.7, lean: 0.06, cap: 0.5, speed: 360, band: 22, ring: 0.25, ringGrow: 0.6, life: 1400 };
+            let W = 0, H = 0, px = -1e4, py = -1e4, rings = [], raf = 0, last = performance.now();
+
+            function size() {
+                const d = Math.min(2, devicePixelRatio || 1);
+                W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+                draw(performance.now());
+            }
+            function draw(now) {
+                x.clearRect(0, 0, W, H); x.fillStyle = ink;
+                for (let gy = G / 2; gy < H; gy += G) for (let gx = G / 2; gx < W; gx += G) {
+                    let a = P.base, r = 0.85, ox = 0, oy = 0;
+                    const dx = gx - px, dy = gy - py, dist = Math.hypot(dx, dy);
+                    if (dist < P.reach) { const k = (1 - dist / P.reach) ** 2; a += P.near * k; r += P.grow * k; ox = -dx * k * P.lean; oy = -dy * k * P.lean; }
+                    if (voice && !reduce) a += 0.035 * Math.sin(gx * 0.01 + gy * 0.006 + now * 0.0005);
+                    for (const p of rings) {
+                        const age = (now - p.t) / 1000, band = Math.abs(Math.hypot(gx - p.x, gy - p.y) - age * P.speed);
+                        if (band < P.band) { const q = (1 - band / P.band) * Math.max(0, 1 - (age * 1000) / P.life); a += P.ring * q; r += P.ringGrow * q; }
+                    }
+                    if (a < 0.03) continue;
+                    x.globalAlpha = Math.min(a, P.cap); x.beginPath(); x.arc(gx + ox, gy + oy, r, 0, 6.2832); x.fill();
+                }
+                x.globalAlpha = 1;
+                rings = rings.filter((p) => now - p.t < P.life);
+            }
+            function tick(now) {
+                if (voice && !rings.length && now - last > 4000) { rings.push({ x: W * (0.15 + 0.5 * Math.random()), y: H * (0.15 + 0.45 * Math.random()), t: now }); last = now; }
+                draw(now);
+                raf = voice || rings.length ? requestAnimationFrame(tick) : 0;
+            }
+            function kick() { if (reduce) draw(performance.now()); else if (!raf) raf = requestAnimationFrame(tick); }
+
+            addEventListener('resize', size);
+            addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; last = performance.now(); kick(); });
+            document.documentElement.addEventListener('pointerleave', () => { px = py = -1e4; kick(); });
+            addEventListener('pointerdown', (e) => { if (!reduce) rings.push({ x: e.clientX, y: e.clientY, t: performance.now() }); last = performance.now(); kick(); });
+            size();
+            if (voice) kick();
+        })();
+    </script>
 
 </body>
 </html>

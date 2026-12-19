@@ -1,121 +1,159 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Sign in · authco')}"></head>
+<html lang="es-CO" data-title-en="Sign in · authco" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Entrar · authco')}"></head>
 <style>
-    .login {
-        width: 400px;
-        max-width: 100%;
+    /* The one screen where Synapco speaks before the work starts: the field at full voice.
+       It stays authco underneath: one provider list, an optional "to continue to" line,
+       one error state. */
+    html, body { height: 100%; }
+    body { overflow: hidden; }
+
+    .top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1;
         display: flex;
-        flex-direction: column;
-        gap: 32px;
+        justify-content: space-between;
+        align-items: center;
+        padding: 28px 64px;
     }
 
-    .intro { display: flex; flex-direction: column; gap: 20px; }
-    .client { display: flex; align-items: center; gap: 12px; }
-    .client-label { font-size: 14px; color: var(--muted); line-height: 1.4; }
-    .client-name { color: var(--ink); font-weight: 500; }
+    .stage {
+        position: relative;
+        height: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 400px;
+        gap: 48px;
+        align-items: end;
+        padding: 96px 64px 64px;
+        pointer-events: none;
+    }
+    .stage > * { pointer-events: auto; }
 
-    .heading { display: flex; flex-direction: column; gap: 8px; }
-    .heading h1 { margin: 0; font-size: 36px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
-    .heading p { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.5; }
-
-    .providers { display: flex; flex-direction: column; gap: 10px; }
-
-    .provider {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        height: 52px;
-        padding: 0 18px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        font-size: 15px;
-        font-weight: 500;
-        color: var(--ink);
-        text-decoration: none;
+    h1 {
+        margin: 0;
+        max-width: 9ch;
+        font: 200 clamp(56px, 9vw, 132px)/.92 "Antonio", sans-serif;
+        letter-spacing: .005em;
+        text-wrap: balance;
     }
 
-    .provider:hover { border-color: var(--ink); color: var(--ink); }
+    .lede { margin: 22px 0 0; max-width: 48ch; color: var(--muted); font-size: 17px; line-height: 27px; }
 
-    .provider-mark {
-        width: 22px;
-        height: 22px;
-        border-radius: 6px;
-        background: var(--chip);
+    .family {
+        margin: 28px 0 0;
+        padding: 0;
+        list-style: none;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 11px;
+        flex-wrap: wrap;
+        gap: 10px 24px;
         color: var(--muted);
+        font-size: 14px;
     }
+    .family li { display: flex; align-items: center; gap: 8px; }
+    .family li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+    .family b { color: var(--text); font-weight: 500; }
 
-    /* Brand logos sit on the button itself, without the neutral chip. */
-    .provider-logo { background: transparent; }
+    .card { padding: 28px; gap: 18px; }
+    .card h2 { margin: 0; font: 300 32px/36px "Antonio", sans-serif; letter-spacing: .01em; }
+    .card p { margin: 0; color: var(--muted); }
+    .heading { display: grid; gap: 6px; }
 
-    .empty { margin: 0; font-size: 14px; color: var(--muted); }
+    .client { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; line-height: 20px; }
+    .client svg { width: 36px; height: 36px; flex: none; padding: 7px; border-radius: 10px; background: var(--raised); }
+    .client b { display: block; color: var(--text); font-weight: 500; font-size: 15px; }
 
-    @media (max-width: 640px) {
-        .login { width: 100%; justify-content: center; }
-        .heading h1 { font-size: 32px; }
-        .provider { padding: 0 16px; }
+    .providers { display: grid; gap: 10px; }
+    .card .alert { color: var(--danger); }
+    .card .small { font-size: 13px; line-height: 20px; color: var(--faint); }
+    .card .secured { padding-top: 14px; border-top: 1px solid var(--raised); }
+
+    @media (max-width: 860px) {
+        html { scrollbar-width: none; }
+        body { overflow: auto; }
+        .top { padding: 24px 20px; }
+        .stage { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 88px 20px 28px; align-items: start; min-height: 100%; }
+        h1 { font-size: 64px; }
+        .lede { font-size: 16px; line-height: 25px; }
+        .card { padding: 22px; }
     }
 </style>
 <body>
 
-    <header class="topbar">
-        <div th:replace="~{fragments/layout :: brand}"></div>
+    <canvas id="field" data-voice aria-hidden="true"></canvas>
+
+    <header class="top">
+        <span th:replace="~{fragments/layout :: mark}"></span>
+        <div th:replace="~{fragments/layout :: lang}"></div>
     </header>
 
-    <main class="main">
-        <div class="login">
+    <main class="stage">
+        <section>
+            <h1 data-en="Your business, in one signal">Tu negocio, en una señal</h1>
+            <p class="lede"
+                data-en="Every sale, booking and peso that comes in or goes out stays connected. Sign in and ask your business whatever you need to know today.">
+                Cada venta, cita y peso que entra o sale queda conectado. Entra y pregúntale a tu negocio lo que necesites saber hoy.</p>
+            <ul class="family" aria-label="Familia Synapco" data-en-label="The Synapco family">
+                <li style="--c:#40e4a6"><span><b>Finco</b> · <span data-en="your money">tu plata</span></span></li>
+                <li style="--c:#ffb348"><span><b>Restauco</b> · <span data-en="restaurants">restaurantes</span></span></li>
+                <li style="--c:#31b7fe"><span><b>Barberco</b> · <span data-en="barbershops">barberías</span></span></li>
+                <li style="--c:#f98b6e"><span><b>Spaco</b> · spas</span></li>
+            </ul>
+        </section>
 
-            <div class="intro">
-                <!-- Optional: only rendered when the controller knows which client sent the user here. -->
-                <div class="client" th:if="${clientName}">
-                    <div class="app-mark" th:text="${#strings.toUpperCase(#strings.substring(clientName, 0, 1))}">A</div>
-                    <div class="client-label">To continue to<br><span class="client-name" th:text="${clientName}">[Client app]</span></div>
-                </div>
+        <section class="card" aria-labelledby="h-in">
+            <!-- Optional: only rendered when the controller knows which client sent the user here. -->
+            <div class="client" th:if="${clientName}">
+                <svg viewBox="0 0 22 22" aria-hidden="true">
+                    <circle cx="6" cy="11" r="3" fill="#b9bdff"></circle>
+                    <circle cx="16" cy="6" r="2" fill="#ffffff"></circle>
+                    <circle cx="16" cy="16" r="2" fill="#ffffff"></circle>
+                    <path d="M9 10 14 6.6M9 12l5 3.4" stroke="#b9bdff" stroke-width="1.2"></path>
+                </svg>
+                <span><span data-en="To continue to">Para continuar a</span><b th:text="${clientName}">[Client app]</b></span>
+            </div>
 
-                <div class="heading">
-                    <h1>Sign in</h1>
-                    <p>Choose a provider. No new password needed.</p>
-                </div>
+            <div class="heading">
+                <h2 id="h-in" data-en="Sign in to your business">Entra a tu negocio</h2>
+                <p data-en="Choose how to sign in. You don't need a new password.">Elige cómo entrar. No necesitas una contraseña nueva.</p>
             </div>
 
             <!-- Spring redirects to /login?error when federated login fails (e.g. unverified_email). -->
-            <p class="alert" role="alert" th:if="${param.error}">
-                We couldn't sign you in. Make sure your email is verified with the provider and try again.
-            </p>
+            <p class="alert" role="alert" th:if="${param.error}"
+                data-en="We couldn't sign you in. Make sure your email is verified with the provider, then try again.">
+                No pudimos iniciar tu sesión. Revisa que tu correo esté verificado con el proveedor e inténtalo de nuevo.</p>
 
             <!-- providers: one entry per ClientRegistration, each with registrationId and clientName. -->
-            <nav class="providers" aria-label="Sign-in providers">
-                <a class="provider" th:each="provider : ${providers}"
+            <nav class="providers" aria-label="Proveedores de acceso" data-en-label="Sign-in providers">
+                <a class="btn btn-primary" th:each="provider : ${providers}"
                     th:href="@{/oauth2/authorization/{id}(id=${provider.registrationId})}">
-                    <th:block th:switch="${provider.registrationId}">
-                        <span th:case="'google'" class="provider-mark provider-logo" aria-hidden="true">
-                            <svg width="18" height="18" viewBox="0 0 48 48">
-                                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-                                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-                                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-                                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-                            </svg>
-                        </span>
-                        <span th:case="*" class="provider-mark mono" aria-hidden="true"
-                            th:text="${#strings.toUpperCase(#strings.substring(provider.clientName, 0, 1))}">G</span>
-                    </th:block>
-                    <span th:text="|Continue with ${provider.clientName}|">Continue with Google</span>
+                    <svg th:if="${provider.registrationId == 'google'}" viewBox="0 0 18 18" aria-hidden="true">
+                        <path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"></path>
+                        <path fill="#34A853" d="M9 18c2.4 0 4.5-.8 5.9-2.2l-2.9-2.2c-.8.5-1.8.9-3 .9-2.3 0-4.3-1.6-5-3.7H1v2.3A9 9 0 0 0 9 18z"></path>
+                        <path fill="#FBBC05" d="M4 10.8a5.4 5.4 0 0 1 0-3.5V5H1a9 9 0 0 0 0 8.1l3-2.3z"></path>
+                        <path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 1 5l3 2.3c.7-2.1 2.7-3.7 5-3.7z"></path>
+                    </svg>
+                    <span th:text="|Continuar con ${provider.clientName}|"
+                        th:attr="data-en=|Continue with ${provider.clientName}|">Continuar con Google</span>
                 </a>
-                <p class="empty" th:if="${#lists.isEmpty(providers)}">No sign-in providers are configured.</p>
+                <p class="small" th:if="${#lists.isEmpty(providers)}"
+                    data-en="No sign-in providers are configured.">No hay proveedores de acceso configurados.</p>
             </nav>
 
-        </div>
+            <p class="small" th:unless="${#lists.isEmpty(providers)}"
+                data-en="Use the account you were invited with. It is the same account across the whole Synapco family.">
+                Usa la cuenta con la que te invitaron. Es la misma cuenta en toda la familia Synapco.</p>
+
+            <div class="secured">
+                <svg th:replace="~{fragments/layout :: shield}"></svg>
+                <span data-en="Secured by">Protegido por</span> <span class="wm">auth<i>co</i></span>
+            </div>
+        </section>
     </main>
 
-    <footer class="footer">
-        <svg th:replace="~{fragments/layout :: shield}"></svg>
-        Secured by authco
-    </footer>
+    <script th:replace="~{fragments/layout :: field}"></script>
 
 </body>
 </html>

@@ -1,139 +1,147 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Consent · authco')}"></head>
+<html lang="es-CO" data-title-en="Consent · authco" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Permiso · authco')}"></head>
 <style>
-    .account { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+    /* A decision, so the brand lowers its voice: the field only answers the pointer, and the
+       one moving thing is the synapse, a signal crossing from the app to the person. */
+    body { display: flex; flex-direction: column; }
+    #field { pointer-events: none; }
+    header, main, footer { position: relative; }
 
-    .card {
-        width: 480px;
-        max-width: 100%;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        padding: 36px;
-        display: flex;
-        flex-direction: column;
-        gap: 28px;
+    header { display: flex; justify-content: space-between; align-items: center; padding: 28px 64px; }
+    .account { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+
+    main { flex: 1; display: grid; grid-template-columns: minmax(0, 480px); justify-content: center; align-content: center; padding: 24px; }
+    .card { width: 100%; padding: 32px; gap: 26px; }
+
+    .link { display: flex; align-items: center; gap: 12px; }
+    .app-mark {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #000000;
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        font-size: 17px;
+        flex: none;
+    }
+    .synapse { position: relative; width: 64px; height: 12px; }
+    .synapse svg { width: 100%; height: 100%; }
+    .synapse i {
+        position: absolute;
+        top: 3px;
+        left: 0;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--pulse);
+        animation: cross 2.4s cubic-bezier(.45, 0, .25, 1) infinite;
+    }
+    @keyframes cross {
+        0% { transform: translateX(0); opacity: 0; }
+        15% { opacity: 1; }
+        85% { opacity: 1; }
+        100% { transform: translateX(58px); opacity: 0; }
     }
 
-    .intro { display: flex; flex-direction: column; gap: 20px; }
-    .link { display: flex; align-items: center; gap: 10px; }
-    .link .app-mark { width: 44px; height: 44px; border-radius: 12px; font-size: 17px; }
+    h1 { margin: 20px 0 0; font: 300 32px/36px "Antonio", sans-serif; letter-spacing: .01em; text-wrap: balance; }
+    .sub { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
 
-    .heading { display: flex; flex-direction: column; gap: 8px; }
-    .heading h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; }
-    .heading p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+    .perm-title { margin: 0 0 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+    .perm { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-top: 1px solid var(--rule); }
+    .perm:last-child { border-bottom: 1px solid var(--rule); }
+    .perm svg { width: 20px; height: 20px; flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+    .perm div { flex: 1; display: grid; gap: 2px; }
+    .perm b { font-weight: 500; }
+    .perm span { color: var(--muted); font-size: 13px; line-height: 20px; }
+    .perm em { font-style: normal; color: var(--faint); font-size: 12px; padding-top: 2px; }
 
-    .permissions { display: flex; flex-direction: column; }
-
-    .permissions-title {
-        font-size: 11px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
-        padding-bottom: 8px;
-    }
-
-    .permission {
-        display: flex;
-        align-items: flex-start;
-        gap: 14px;
-        padding: 14px 0;
-        border-top: 1px solid var(--line-soft);
-    }
-
-    .permission:last-child { border-bottom: 1px solid var(--line-soft); }
-    .permission svg { flex-shrink: 0; margin-top: 1px; }
-    .permission-text { flex-grow: 1; display: flex; flex-direction: column; gap: 2px; }
-    .permission-name { font-size: 15px; font-weight: 500; }
-    .permission-desc { font-size: 13px; color: var(--muted); }
-    .permission-tag { font-size: 12px; color: var(--muted); padding-top: 2px; }
-
-    .note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .note { margin: 0; color: var(--muted); font-size: 13px; }
 
     .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .actions form { margin: 0; }
 
-    .redirect { color: var(--ink); font-size: 12px; }
+    footer.secured { padding: 24px 64px; }
+    footer code { font: 500 12px "Schibsted Grotesk", sans-serif; color: var(--text); }
 
     @media (max-width: 640px) {
-        body { background: var(--surface); }
+        html { scrollbar-width: none; }
+        header { padding: 24px 20px; }
         .account-email { display: none; }
-        .card { border: 0; border-radius: 0; padding: 12px 0 0; justify-content: flex-start; gap: 24px; }
+        main { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 8px 20px 20px; }
+        .card { padding: 22px; gap: 22px; }
         .actions { grid-template-columns: 1fr; }
         .actions .allow { order: -1; }
         .btn { height: 52px; }
+        footer.secured { padding: 8px 20px 32px; }
     }
+
+    @media (prefers-reduced-motion: reduce) { .synapse i { animation: none; left: 29px; } }
 </style>
 <body>
 
-    <header class="topbar">
-        <div th:replace="~{fragments/layout :: brand}"></div>
+    <canvas id="field" aria-hidden="true"></canvas>
+
+    <header>
+        <span th:replace="~{fragments/layout :: mark}"></span>
         <div class="account">
-            <div class="avatar" style="width: 28px; height: 28px; font-size: 12px"
-                th:text="${#strings.toUpperCase(#strings.substring(userEmail, 0, 1))}">U</div>
+            <span class="avatar" style="width: 28px; height: 28px; font-size: 12px" aria-hidden="true"
+                th:text="${#strings.toUpperCase(#strings.substring(userEmail, 0, 1))}">U</span>
             <span class="account-email" th:text="${userEmail}">[user@email.com]</span>
         </div>
     </header>
 
-    <main class="main">
-        <div class="card">
-
-            <div class="intro">
+    <main>
+        <section class="card" aria-labelledby="h-c">
+            <div>
                 <div class="link" aria-hidden="true">
-                    <div class="app-mark" th:text="${#strings.toUpperCase(#strings.substring(clientName, 0, 1))}">A</div>
-                    <svg width="36" height="12" viewBox="0 0 36 12" fill="none" stroke="#B9B7B0" stroke-width="1.5"
-                        stroke-dasharray="2 3">
-                        <path d="M1 6h34"></path>
-                    </svg>
-                    <div class="avatar" style="width: 44px; height: 44px; font-size: 16px"
-                        th:text="${#strings.toUpperCase(#strings.substring(userEmail, 0, 1))}">U</div>
+                    <span class="app-mark" th:text="${#strings.toUpperCase(#strings.substring(clientName, 0, 1))}">A</span>
+                    <span class="synapse">
+                        <svg viewBox="0 0 64 12">
+                            <path d="M2 6h60" stroke="#3f4366" stroke-width="1.5" stroke-dasharray="2 4" fill="none"></path>
+                        </svg>
+                        <i></i>
+                    </span>
+                    <span class="avatar" style="width: 44px; height: 44px; font-size: 16px"
+                        th:text="${#strings.toUpperCase(#strings.substring(userEmail, 0, 1))}">U</span>
                 </div>
-                <div class="heading">
-                    <h1 th:text="|${clientName} wants to access your account|">[Client app] wants to access your account</h1>
-                    <p>Signed in as <span th:text="${userEmail}">[user@email.com]</span></p>
-                </div>
+                <h1 id="h-c" th:text="|${clientName} quiere acceder a tu cuenta|"
+                    th:attr="data-en=|${clientName} wants to access your account|">[Client app] quiere acceder a tu cuenta</h1>
+                <p class="sub"><span data-en="Signed in as">Entraste como</span> <span th:text="${userEmail}">[user@email.com]</span></p>
             </div>
 
             <!-- scopes: what the client asked for, minus openid (Spring approves it without consent). -->
-            <div class="permissions">
-                <div class="permissions-title mono">Requested permissions</div>
-
-                <div class="permission" th:each="scope : ${scopes}" th:switch="${scope}">
+            <div>
+                <p class="perm-title" data-en="What it asks for">Lo que pide</p>
+                <div class="perm" th:each="scope : ${scopes}" th:switch="${scope}">
                     <th:block th:case="'profile'">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="12" cy="8" r="4"></circle>
                             <path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"></path>
                         </svg>
-                        <div class="permission-text">
-                            <div class="permission-name">Basic profile</div>
-                            <div class="permission-desc">Your name</div>
-                        </div>
+                        <div><b data-en="Basic profile">Perfil básico</b><span data-en="Your name">Tu nombre</span></div>
                     </th:block>
                     <th:block th:case="'email'">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
                             <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
                             <path d="M4 7l8 6 8-6"></path>
                         </svg>
-                        <div class="permission-text">
-                            <div class="permission-name">Email address</div>
-                            <div class="permission-desc">View your email address</div>
-                        </div>
+                        <div><b data-en="Email address">Correo electrónico</b><span data-en="See your email address">Ver tu correo</span></div>
                     </th:block>
                     <th:block th:case="*">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="12" cy="12" r="9"></circle>
                             <path d="M12 8v4M12 16h.01"></path>
                         </svg>
-                        <div class="permission-text">
-                            <div class="permission-name mono" th:text="${scope}">scope</div>
-                        </div>
+                        <div><b th:text="${scope}">scope</b></div>
                     </th:block>
-                    <span class="permission-tag">Required</span>
+                    <em data-en="Required">Obligatorio</em>
                 </div>
             </div>
 
-            <p class="note">Only what you approve is shared.</p>
+            <p class="note" data-en="Only what you approve is shared.">Solo se comparte lo que apruebas.</p>
 
             <!-- Two forms on purpose: Allow posts every scope; Cancel posts none, which Spring
                  treats as a denial and answers the client with access_denied. -->
@@ -141,23 +149,24 @@
                 <form method="post" th:action="@{/oauth2/authorize}">
                     <input type="hidden" name="client_id" th:value="${clientId}">
                     <input type="hidden" name="state" th:value="${state}">
-                    <button type="submit" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-secondary" data-en="Cancel">Cancelar</button>
                 </form>
                 <form method="post" th:action="@{/oauth2/authorize}" class="allow">
                     <input type="hidden" name="client_id" th:value="${clientId}">
                     <input type="hidden" name="state" th:value="${state}">
                     <input type="hidden" name="scope" th:each="scope : ${scopes}" th:value="${scope}">
-                    <button type="submit" class="btn btn-primary">Allow access</button>
+                    <button type="submit" class="btn btn-primary" data-en="Allow access">Permitir acceso</button>
                 </form>
             </div>
-
-        </div>
+        </section>
     </main>
 
-    <footer class="footer" th:if="${redirectHost}">
+    <footer class="secured" th:if="${redirectHost}">
         <svg th:replace="~{fragments/layout :: shield}"></svg>
-        You’ll be redirected to <span class="mono redirect" th:text="${redirectHost}">[app.domain.com]</span>
+        <span data-en="Then we'll take you to">Después te llevamos a</span> <code th:text="${redirectHost}">[app.domain.com]</code>
     </footer>
+
+    <script th:replace="~{fragments/layout :: field}"></script>
 
 </body>
 </html>
